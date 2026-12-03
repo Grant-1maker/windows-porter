@@ -455,9 +455,10 @@ class App(tk.Tk):
         # --- game folder row
         row = ttk.Frame(self)
         row.pack(fill="x", **pad)
-        ttk.Button(row, text="Choose game folder…", command=self.choose_folder).pack(side="left")
+        ttk.Button(row, text="Choose game folder…", command=self.choose_folder).pack(side="left", padx=2)
         self.folder_lbl = ttk.Label(row, text="(no folder selected)")
         self.folder_lbl.pack(side="left", padx=8)
+        ttk.Button(row, text="✕ clear", command=self.clear_folder).pack(side="left", padx=2)
         self.game_exe = None
         self.game_dir = None
 
@@ -521,6 +522,12 @@ class App(tk.Tk):
         self.batch_lbl.config(text=str(self.batch_path))
         self.log(f"Batch file selected: {self.batch_path}")
 
+    def clear_folder(self):
+        self.game_exe = None
+        self.game_dir = None
+        self.folder_lbl.config(text="(no folder selected)")
+        self.log("Game folder cleared — pick a different game.")
+
     def clear_batch(self):
         self.batch_path = None
         self.batch_lbl.config(text="(no batch file selected — optional)")
@@ -577,17 +584,19 @@ class App(tk.Tk):
             self.log(text)
 
     def choose_folder(self):
-        d = filedialog.askdirectory(title="Select the PC Building Simulator 2 folder (the one with the .exe)")
+        d = filedialog.askdirectory(title="Select the game folder (the one with the .exe)")
         if not d:
             return
         folder = Path(d)
         exe = self.porter.find_game_exe(folder)
         if exe is None:
-            messagebox.showerror(APP_TITLE, "No .exe found in that folder.")
+            messagebox.showerror(APP_TITLE, f"No .exe found in:\n{folder}")
             return
         self.game_exe, self.game_dir = exe, folder
-        self.folder_lbl.config(text=f"{exe.relative_to(folder) or exe.name}  ({folder})")
+        rel = exe.relative_to(folder)
+        self.folder_lbl.config(text=f"{exe.name}  ({rel if str(rel) != '.' else folder})")
         self.log(f"Game selected: {exe}")
+        self.log(f"Folder: {folder}")
 
     def install(self):
         self.detect(silent=True)
