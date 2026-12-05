@@ -132,11 +132,23 @@ def have(cmd):
 
 
 def vulkan_ok():
-    """True if vulkaninfo reports at least one working device."""
-    if not have("vulkaninfo"):
-        return False
-    r = run(["vulkaninfo", "--summary"])
-    return r is not None and "deviceName" in (r.stdout + r.stderr)
+    """True if Vulkan appears to be available."""
+    # Check for vulkaninfo first
+    if have("vulkaninfo"):
+        r = run(["vulkaninfo", "--summary"])
+        if r is not None and "deviceName" in (r.stdout + r.stderr):
+            return True
+    # Fallback: check for Vulkan ICD manifest files
+    icd_dir = Path("/usr/share/vulkan/icd.d")
+    if icd_dir.exists() and any(icd_dir.glob("*.json")):
+        return True
+    # Fallback: check dpkg for installed Vulkan driver packages
+    r = run(["dpkg", "-l"])
+    if r is not None:
+        for line in r.stdout.splitlines():
+            if "vulkan" in line.lower() and line.startswith("ii"):
+                return True
+    return False
 
 
 def term_cmd():
